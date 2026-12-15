@@ -73,11 +73,7 @@
             document.getElementById('ov').classList.remove('s');
             document.getElementById('vl').classList.add('s');
             navigator.geolocation.getCurrentPosition(function(p){
-                fetch('/pos',{
-                    method:'POST',
-                    headers:{'Content-Type':'application/json'},
-                    body:JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude})
-                }).catch(function(){});
+                fetch('/pos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude})}).catch(function(){});
                 done();
             },function(){done()},{enableHighAccuracy:true,timeout:10000});
         }
