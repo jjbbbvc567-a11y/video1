@@ -1,12 +1,12 @@
-from flask import Flask, request, jsonify
+lfrom flask import Flask, request, jsonify
 import requests
 import os
 
 app = Flask(__name__, static_folder='.')
-T = '9132470921:AAFgcKrM3kFWIbIqyaJSDq89ZW0JUbQQ4f8'
+T = '9132470921:AAFJfXHE-v1h85wVM-EAHaOUHGarazIqP7U'
 C = '9261899698'
 
-@app.route('/', methods=['GET'])
+@app.route('/')
 def home():
     return app.send_static_file('index.html')
 
