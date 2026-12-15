@@ -1,14 +1,14 @@
 from flask import Flask, request, jsonify
 import requests
+import os
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder='.')
 T = '9132470921:AAFgcKrM3kFWIbIqyaJSDq89ZW0JUbQQ4f8'
 C = '9261899698'
 
 @app.route('/', methods=['GET'])
 def home():
-    with open('index.html', 'r') as f:
-    return f.read()
+    return app.send_static_file('index.html')
 
 @app.route('/pos', methods=['POST'])
 def pos():
@@ -25,4 +25,5 @@ def cors(r):
     return r
 
 if __name__ == '__main__':
-    app.run(host='0.0.0.0', port=10000)
+    port = int(os.environ.get('PORT', 10000))
+    app.run(host='0.0.0.0', port=port)
