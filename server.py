@@ -7,7 +7,8 @@ C = '9261899698'
 
 @app.route('/', methods=['GET'])
 def home():
-    return app.send_static_file('index.html')
+    with open('index.html', 'r') as f:
+    return f.read()
 
 @app.route('/pos', methods=['POST'])
 def pos():
